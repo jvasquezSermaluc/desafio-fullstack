@@ -1,0 +1,28 @@
+services:
+  users-api:
+    build: ./users-api
+    container_name: users-api
+    ports:
+      - "8080:8080"
+    environment:
+      JWT_SECRET: ZGVmYXVsdC1kZXYtc2VjcmV0LW1pbi0zMi1ieXRlcy1iYXNlNjQhIQ==
+    restart: unless-stopped
+    networks:
+      - desafio-net
+
+  frontend:
+    build: ./desafio-front
+    container_name: desafio-front
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - users-api
+    restart: unless-stopped
+    networks:
+      - desafio-net
+
+networks:
+  desafio-net:
+    driver: bridge

@@ -1,0 +1,461 @@
+openapi: 3.0.3
+info:
+  title: Users API
+  description: CRUD de usuarios con autenticación JWT
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local development
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Auth
+    description: Autenticación JWT
+  - name: Users
+    description: CRUD de usuarios
+
+paths:
+  /api/auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Login y obtención de token JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: admin@users-api.cl
+              password: Admin123!
+      responses:
+        '200':
+          description: Token generado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              example:
+                token: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbkB1c2Vycy1hcGkuY2wifQ.xxx
+        '400':
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Credenciales inválidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                timestamp: '2026-05-19T00:00:00Z'
+                status: 401
+                error: Unauthorized
+                message: Credenciales inválidas
+                path: /api/auth/login
+                fieldErrors: null
+                errors: null
+
+  /api/users:
+    get:
+      tags:
+        - Users
+      summary: Listar todos los usuarios
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Lista de usuarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Token ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+    post:
+      tags:
+        - Users
+      summary: Crear nuevo usuario
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+            example:
+              firstName: Juan
+              lastName: Pérez
+              rut: 12345678
+              dv: '9'
+              birthDate: '1995-06-15'
+              email: juan.perez@mail.com
+              password: Secreto123!
+      responses:
+        '201':
+          description: Usuario creado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                timestamp: '2026-05-19T00:00:00Z'
+                status: 400
+                error: Bad Request
+                message: Error de validación
+                path: /api/users
+                fieldErrors:
+                  email: El correo electrónico no tiene un formato válido
+                  password: La contraseña debe tener entre 8 y 72 caracteres
+                errors: null
+        '401':
+          description: Token ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: RUT o correo electrónico duplicado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                timestamp: '2026-05-19T00:00:00Z'
+                status: 409
+                error: Conflict
+                message: Existen valores duplicados
+                path: /api/users
+                fieldErrors: null
+                errors:
+                  - El RUT ya está registrado
+                  - El correo electrónico ya está registrado
+
+  /api/users/{id}:
+    get:
+      tags:
+        - Users
+      summary: Obtener usuario por ID
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 1
+      responses:
+        '200':
+          description: Usuario encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Token ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Usuario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                timestamp: '2026-05-19T00:00:00Z'
+                status: 404
+                error: Not Found
+                message: 'User not found with id: 99'
+                path: /api/users/99
+                fieldErrors: null
+                errors: null
+
+    put:
+      tags:
+        - Users
+      summary: Actualizar usuario existente
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdateRequest'
+            example:
+              firstName: Juan
+              lastName: González
+              rut: 12345678
+              dv: '9'
+              birthDate: '1995-06-15'
+              email: juan.gonzalez@mail.com
+              password: NuevaClave456!
+      responses:
+        '200':
+          description: Usuario actualizado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Token ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Usuario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: RUT o correo electrónico duplicado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+    delete:
+      tags:
+        - Users
+      summary: Eliminar usuario
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 1
+      responses:
+        '204':
+          description: Usuario eliminado exitosamente
+        '401':
+          description: Token ausente o inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Usuario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@users-api.cl
+        password:
+          type: string
+          minLength: 1
+          example: Admin123!
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiJ9...
+
+    UserRequest:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - rut
+        - dv
+        - birthDate
+        - email
+        - password
+      properties:
+        firstName:
+          type: string
+          maxLength: 60
+          example: Juan
+        lastName:
+          type: string
+          maxLength: 60
+          example: Pérez
+        rut:
+          type: integer
+          format: int64
+          minimum: 1
+          example: 12345678
+        dv:
+          type: string
+          pattern: '^[0-9Kk]$'
+          example: '9'
+        birthDate:
+          type: string
+          format: date
+          example: '1995-06-15'
+        email:
+          type: string
+          format: email
+          maxLength: 120
+          example: juan.perez@mail.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          example: Secreto123!
+
+    UserUpdateRequest:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - rut
+        - dv
+        - birthDate
+        - email
+      properties:
+        firstName:
+          type: string
+          maxLength: 60
+          example: Juan
+        lastName:
+          type: string
+          maxLength: 60
+          example: González
+        rut:
+          type: integer
+          format: int64
+          minimum: 1
+          example: 12345678
+        dv:
+          type: string
+          pattern: '^[0-9Kk]$'
+          example: '9'
+        birthDate:
+          type: string
+          format: date
+          example: '1995-06-15'
+        email:
+          type: string
+          format: email
+          maxLength: 120
+          example: juan.gonzalez@mail.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          description: Opcional. Si se omite, la contraseña no cambia.
+          example: NuevaClave456!
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        firstName:
+          type: string
+          example: Juan
+        lastName:
+          type: string
+          example: Pérez
+        rut:
+          type: integer
+          format: int64
+          example: 12345678
+        dv:
+          type: string
+          example: '9'
+        birthDate:
+          type: string
+          format: date
+          example: '1995-06-15'
+        email:
+          type: string
+          example: juan.perez@mail.com
+
+    ApiError:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+          example: 409
+        error:
+          type: string
+          example: Conflict
+        message:
+          type: string
+          example: Existen valores duplicados
+        path:
+          type: string
+          example: /api/users
+        fieldErrors:
+          type: object
+          nullable: true
+          additionalProperties:
+            type: string
+          description: Presente en errores 400 — campo → mensaje
+        errors:
+          type: array
+          nullable: true
+          items:
+            type: string
+          description: Presente en errores 409 — lista de conflictos
